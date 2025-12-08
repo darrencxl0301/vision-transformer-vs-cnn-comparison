@@ -360,7 +360,11 @@ If you find this helpful for your own projects, go ahead and fork it! I'd love t
 - **Google's pretrained models**: Saved me a ton of training time
 - **CIFAR-10 & Hymenoptera datasets**: Perfect for learning
 
-## 💬 Questions?
+## 📧 Contact
+
+**Author**: Darren Chai Xin Lun  
+**Email**: ddcxl0301@gmail.com  
+**GitHub**: [@darrencxl0301](https://github.com/darrencxl0301)
 
 Just open an issue if something doesn't work or you want to chat about the results! Always happy to discuss ML stuff.
 
