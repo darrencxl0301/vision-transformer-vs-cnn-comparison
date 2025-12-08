@@ -1,6 +1,6 @@
-# Vision Transformer vs CNN: My Learning Journey 🚀
+# Vision Transformer vs CNN: Learning Journey
 
-Just having fun comparing hybrid ResNet50+ViT models with pure ResNet18 CNN on a mixed dataset! Wanted to see how these different architectures perform and share what I learned.
+Just having comparing hybrid ResNet50+ViT models with pure ResNet18 CNN on a mixed dataset! Wanted to see how these different architectures perform and share what I learned.
 
 ![Comparison](assets/model_comparison_preview.png)
 
