@@ -270,7 +270,7 @@ vision-transformer-vs-cnn-comparison/
 │   └── dist_util.py            # Distributed training utilities
 ├── train_vit_hybrid.py     # Hybrid model training
 ├── train_resnet.py         # ResNet18 training
-├── assests/
+├── assets/
 │   ├── model_comparison_preview.png   
 │   ├── attention_evolution.png    
 │   ├── vit_pipeline_with_patches.png    
