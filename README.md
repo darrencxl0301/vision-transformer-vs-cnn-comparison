@@ -32,6 +32,8 @@ The table shows each model's softmax confidence on **one sample image per class*
 | Truck | 99.4% | 100% | ResNet18 |
 | Airplane | 98.6% | 98.9% | ResNet18 |
 
+![Softmax confidence on one sample image per class, hybrid vs ResNet18](assets/fig_sample_confidence.png)
+
 ### What the samples suggest
 - ResNet18 was more confident on most samples, most clearly on the ant and bee images.
 - For the bee image the hybrid model spread probability over several classes (24.6% bees, 19.4% cat).
@@ -269,6 +271,26 @@ vision-transformer-vs-cnn-comparison/
 
 ## Architecture Details
 
+The two models differ in architecture **and** in training setup (see the caveats above), summarised here:
+
+```mermaid
+flowchart LR
+    subgraph H["Hybrid ResNet50 + ViT-B/16 (~98M params)"]
+        direction LR
+        H1["Image<br/>384x384"] --> H2["ResNet50<br/>feature extraction"]
+        H2 --> H3["ViT-B/16<br/>12 layers, 12 heads, 768 hidden"]
+        H3 --> H4["Classification head<br/>12 classes"]
+    end
+    subgraph R["ResNet18 (~11M params)"]
+        direction LR
+        R1["Image<br/>224x224"] --> R2["Standard ResNet18"]
+        R2 --> R3["Output<br/>12 classes"]
+    end
+    HT["Fine-tuned from ImageNet-21k weights<br/>1,000 steps, plain cross-entropy"] -.-> H
+    RT["Trained from scratch<br/>30 epochs, class-weighted cross-entropy"] -.-> R
+```
+
+
 ### Hybrid Model: ResNet50 + ViT-B/16
 - **Backbone**: ResNet50 for feature extraction
 - **Transformer**: ViT-B/16 (12 layers, 12 heads, 768 hidden size)
@@ -314,6 +336,10 @@ Probabilities the two models assign to each of the 12 classes for the same bee v
 | truck | 2.38% | 0.01% |
 | ants | 15.24% | 5.69% |
 | **bees** | **24.60%** | **93.67%** |
+
+![12-class probabilities for one bee image](assets/fig_bee_distribution.png)
+
+Regenerate both charts with `python3 make_figures.py` (values are copied from the tables above).
 
 ### Possible explanations (hypotheses, not tested by ablation)
 1. **Hybrid model:** probability is spread over several classes; a ~98M-parameter model may be over-parameterized for roughly 250 training images per ant/bee class.
