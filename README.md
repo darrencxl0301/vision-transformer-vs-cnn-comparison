@@ -4,6 +4,8 @@ A hands-on comparison of a hybrid ResNet50 + ViT-B/16 (fine-tuned from ImageNet-
 
 ![Comparison](assets/model_comparison_preview.png)
 
+![Softmax confidence on one sample image per class, hybrid vs ResNet18](assets/fig_sample_confidence.png)
+
 ## Overview
 
 Two approaches to image classification are implemented and compared:
@@ -31,8 +33,6 @@ The table shows each model's softmax confidence on **one sample image per class*
 | Ship | 98.1% | 100% | ResNet18 |
 | Truck | 99.4% | 100% | ResNet18 |
 | Airplane | 98.6% | 98.9% | ResNet18 |
-
-![Softmax confidence on one sample image per class, hybrid vs ResNet18](assets/fig_sample_confidence.png)
 
 ### What the samples suggest
 - ResNet18 was more confident on most samples, most clearly on the ant and bee images.
