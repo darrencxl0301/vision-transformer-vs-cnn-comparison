@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+output/
+output_cnn/
+checkpoint/
+.venv/
