@@ -1,48 +1,52 @@
-# Vision Transformer vs CNN: Learning Journey
+# Hybrid ResNet50+ViT vs ResNet18: A Small Comparative Study
 
-Just having comparing hybrid ResNet50+ViT models with pure ResNet18 CNN on a mixed dataset! Wanted to see how these different architectures perform and share what I learned.
+A hands-on comparison of a hybrid ResNet50 + ViT-B/16 (fine-tuned from ImageNet-21k) and a ResNet18 trained from scratch on a 12-class mixed dataset (CIFAR-10 plus ants/bees), with step-by-step visualizations of how a Vision Transformer turns an image into patches, a [CLS] token and attention maps.
 
 ![Comparison](assets/model_comparison_preview.png)
 
-## 🎯 What's This About?
+## Overview
 
-I implemented and compared two different approaches for image classification:
+Two approaches to image classification are implemented and compared:
 
 - **Hybrid Model**: ResNet50 backbone + Vision Transformer (ViT-B/16) 
 - **Pure CNN**: ResNet18 with weighted loss for handling class imbalance
 
-Trained them on 12 classes (CIFAR-10 + ants/bees) to see which works better and understand the differences!
+Both were trained on the same 12 classes (CIFAR-10 + ants/bees).
 
-## 📊 What I Found
+## Qualitative results on sample images
 
-Here's how the two models performed on different images:
+The table shows each model's softmax confidence on **one sample image per class** (`cifar_samples/`, plus one validation image each of ants and bees), as produced by `twelve_category_model_comparison.ipynb`. It illustrates how confident each model is on these samples; **it is not a test-set accuracy**.
 
-| Image Class | Hybrid Model (ResNet50+ViT) | Pure CNN (ResNet18) | Winner |
-|-------------|-----------------------------|--------------------|---------|
-| **Bees** | 24.6% 😅 | **93.7%** 🎯 | CNN |
-| **Ants** | 57.8% 😅 | **81.1%** 🎯 | CNN |
-| **Dog** | **98.9%** 🎯 | 97.8% | Hybrid |
-| **Automobile** | **98.7%** 🎯 | 96.9% | Hybrid |
-| **Bird** | 85.8% | **99.6%** 🎯 | CNN |
-| **Cat** | 98.8% | **99.6%** 🎯 | CNN |
-| **Deer** | 97.7% | **100%** 🎯 | CNN |
-| **Frog** | 99.8% | **100%** 🎯 | CNN |
-| **Horse** | 99.8% | **100%** 🎯 | CNN |
-| **Ship** | 98.1% | **100%** 🎯 | CNN |
-| **Truck** | 99.4% | **100%** 🎯 | CNN |
-| **Airplane** | 98.6% | **98.9%** 🎯 | CNN |
+| Sample image | Hybrid (ResNet50+ViT) | ResNet18 | Higher confidence |
+|---|---|---|---|
+| Bees | 24.6% | 93.7% | ResNet18 |
+| Ants | 57.8% | 81.1% | ResNet18 |
+| Dog | 98.9% | 97.8% | Hybrid |
+| Automobile | 98.7% | 96.9% | Hybrid |
+| Bird | 85.8% | 99.6% | ResNet18 |
+| Cat | 98.8% | 99.6% | ResNet18 |
+| Deer | 97.7% | 100% | ResNet18 |
+| Frog | 99.8% | 100% | ResNet18 |
+| Horse | 99.8% | 100% | ResNet18 |
+| Ship | 98.1% | 100% | ResNet18 |
+| Truck | 99.4% | 100% | ResNet18 |
+| Airplane | 98.6% | 98.9% | ResNet18 |
 
-### 🤔 What I Learned
-- **Turns out the simple ResNet18 crushed it!** Especially on the ant/bee images
-- The hybrid model was way more uncertain about everything
-- Weighted loss for class imbalance really helped the CNN
-- Sometimes simpler is better 🤷‍♂️
+### What the samples suggest
+- ResNet18 was more confident on most samples, most clearly on the ant and bee images.
+- For the bee image the hybrid model spread probability over several classes (24.6% bees, 19.4% cat).
+- Hypothesis, not tested by ablation: the class-weighted loss and fixed 224 px input suit the small ant/bee data better than the hybrid fine-tuned with plain cross-entropy.
 
-## 🧠 How These Models Actually Work
+### Caveats
+- One image per class: no test-set accuracy, F1 or confusion matrix is reported for the 12-class comparison.
+- The two models are not trained under identical conditions: 384 px vs 224 px input, plain vs class-weighted cross-entropy, 1,000 fine-tuning steps from ImageNet-21k weights vs 30 epochs from scratch.
+- The only held-out metric in this repository is for a separate binary ViT-B/16 (ants vs bees, 224 px): test accuracy 98.69% (`binary_classification_analysis.ipynb`).
 
-Since I spent way too much time understanding these architectures, let me break down the key differences:
+## How These Models Actually Work
 
-### 🔍 Vision Transformer (ViT) - The "Text Approach" to Images
+The two architectures process an image very differently. (The step-by-step visualizations below use the binary ViT-B/16 at 224×224, i.e. 196 patches; the hybrid model in the comparison takes 384×384 inputs.)
+
+### Vision Transformer (ViT) - The "Text Approach" to Images
 
 Think of ViT like treating an image as a sentence:
 
@@ -62,7 +66,7 @@ Think of ViT like treating an image as a sentence:
 
 **Key Point**: Just like BERT has a [CLS] token at the beginning for classification, ViT adds a special [CLS] token. But unlike text (which has [SEP] or [EOS] tokens), images have fixed patch sizes, so no "end token" needed!
 
-### 🏗️ CNN (ResNet18) - The "Shrinking Pyramid" Approach
+### CNN (ResNet18) - The "Shrinking Pyramid" Approach
 
 CNNs work completely differently:
 
@@ -82,14 +86,14 @@ CNNs work completely differently:
 
 **Key Point**: CNN gradually shrinks the spatial dimensions while increasing the depth/channels, like building an inverted pyramid. By the end, you have a small feature map that gets flattened into a vector.
 
-### 🤯 The Big Difference
+### The Big Difference
 
 - **ViT**: Splits image into patches, treats each patch like a "word", uses attention to see relationships between all patches at once
 - **CNN**: Processes the image hierarchically, building up from simple features (edges) to complex ones (objects), focusing on local neighborhoods first
 
-That's why the ViT was more "uncertain" - it was trying to relate every patch to every other patch simultaneously, while the CNN built up understanding layer by layer!
+One plausible reading of the hybrid model's lower confidence on the ant/bee images is that global attention over all patches is harder to fit on a small dataset than a hierarchical CNN; this is a hypothesis and was not isolated experimentally.
 
-## 🎨 Visual Breakdown: How ViT Actually "Sees" Images
+## Visual Breakdown: How ViT Actually "Sees" Images
 
 To really understand what's happening inside the Vision Transformer, I created some visualizations:
 
@@ -116,7 +120,7 @@ This is really cool - it shows how the [CLS] token's attention changes as it goe
 
 Here you can see side-by-side comparisons of the original image and where the model is "looking" at each layer. The red hot spots show where the [CLS] token is paying attention!
 
-### 🧠 The Big Picture
+### The Big Picture
 
 ```
 ================================================================================
@@ -191,7 +195,7 @@ KEY INSIGHTS:
 
 The coolest part? You can literally see the model learning to focus on the right things as it goes deeper! 🤯
 
-## 🛠️ Wanna Try It Out?
+## Try it out
 
 ### Installation
 ```bash
@@ -211,7 +215,7 @@ wget https://storage.googleapis.com/vit_models/imagenet21k/R50+ViT-B_16.npz -O c
 
 #### Train the Hybrid Model (ResNet50+ViT)
 ```bash
-python3 training/train_vit_hybrid.py \
+python3 train_vit_hybrid.py \
     --name combined-12classes-hybrid \
     --dataset combined \
     --model_type R50-ViT-B_16 \
@@ -225,9 +229,9 @@ python3 training/train_vit_hybrid.py \
     --eval_every 100
 ```
 
-#### Train the ResNet18 (The Underdog Winner! 🏆)
+#### Train the ResNet18
 ```bash
-python3 training/train_resnet.py \
+python3 train_resnet.py \
     --name combined-12classes-resnet18 \
     --dataset combined \
     --img_size 224 \
@@ -237,50 +241,33 @@ python3 training/train_resnet.py \
     --num_epochs 30
 ```
 
-### See the Magic Happen
+### Run the analysis notebooks
+
 ```bash
-# Compare both models
-python3 evaluation/twelve_class_comparison.py
-
-# Deep dive into ViT's attention mechanism  
-python3 evaluation/binary_classification_demo.py
-
-# Interactive notebooks for more exploration
-jupyter notebook notebooks/twelve_category_model_comparison.ipynb
+jupyter notebook twelve_category_model_comparison.ipynb   # 12-class comparison on sample images
+jupyter notebook binary_classification_analysis.ipynb     # ViT-B/16 ants vs bees: accuracy and attention maps
 ```
 
-## 📁 Project Structure
+The notebooks load trained checkpoints from `output/` and `output_cnn/`, which the training scripts produce (they are not committed).
+
+## Project Structure
 
 ```
 vision-transformer-vs-cnn-comparison/
-├── README.md
+├── train_vit_hybrid.py                      # hybrid R50+ViT-B/16 fine-tuning
+├── train_resnet.py                          # ResNet18 training with class-weighted loss
+├── twelve_category_model_comparison.ipynb   # 12-class sample comparison
+├── binary_classification_analysis.ipynb     # ViT-B/16 ants vs bees + attention visualizations
+├── models/                                  # ViT, ResNet and CNN definitions
+├── utils/                                   # data loading, LR schedulers, distributed helpers
+├── cifar_samples/                           # one CIFAR-10 sample image per class
+├── hymenoptera_data/                        # ants and bees dataset
+├── assets/                                  # figures used in this README
 ├── requirements.txt
-├── LICENSE
-├── .gitignore
-├── data/
-│   ├── cifar_samples/          # Sample CIFAR-10 images
-│   └── hymenoptera_data/       # Ants and bees dataset
-├── models/
-│   ├── modeling.py             # Vision Transformer implementation
-│   ├── resnet_simple.py        # ResNet18 architecture
-│   └── cnn.py                  # Simple CNN models
-├── utils/
-│   ├── data_utils.py           # Dataset loading utilities
-│   ├── scheduler.py            # Learning rate schedulers
-│   └── dist_util.py            # Distributed training utilities
-├── train_vit_hybrid.py     # Hybrid model training
-├── train_resnet.py         # ResNet18 training
-├── assets/
-│   ├── model_comparison_preview.png   
-│   ├── attention_evolution.png    
-│   ├── vit_pipeline_with_patches.png    
-│   └── attention_on_patches.png     
-├── binary_classification_analysis.ipynb     # Detailed ViT analysis
-├── twelve_category_model_comparison.ipynb   # Interactive comparison
-└── checkpoint/                 # Pretrained model weights
+└── LICENSE
 ```
 
-## 🏗️ Architecture Details
+## Architecture Details
 
 ### Hybrid Model: ResNet50 + ViT-B/16
 - **Backbone**: ResNet50 for feature extraction
@@ -296,7 +283,7 @@ vision-transformer-vs-cnn-comparison/
 - **Training**: From scratch with weighted CrossEntropyLoss
 - **Class Weights**: Computed from training distribution with square root scaling
 
-## 📈 Dataset Information
+## Dataset Information
 
 | Dataset Component | Classes | Training Images | Validation Images |
 |------------------|---------|-----------------|-------------------|
@@ -309,29 +296,31 @@ vision-transformer-vs-cnn-comparison/
 - **Pure CNN**: Weighted CrossEntropyLoss with computed class weights
 - **Weight Calculation**: `total_samples / (num_classes × class_count)` with square root scaling
 
-## 🔬 Cool Things I Discovered
+## Worked example: one bee image
 
-### The Bee Example That Blew My Mind
-When I tested on a bee image, look at what happened:
+Probabilities the two models assign to each of the 12 classes for the same bee validation image (printed by `twelve_category_model_comparison.ipynb`):
 
-```
-Class              Hybrid Model    CNN Model    My Reaction
-airplane               1.77%        0.00%       Hybrid was confused 😅
-automobile             1.66%        0.04%       Still confused...
-bird                   5.40%        0.06%       Getting warmer?
-cat                   19.42%        0.07%       Wait, what?? 🤨
-...
-bees                  24.60%       93.67%       CNN: "Obviously a bee!" 🎯
-```
+| Class | Hybrid | ResNet18 |
+|---|---|---|
+| airplane | 1.77% | 0.00% |
+| automobile | 1.66% | 0.04% |
+| bird | 5.40% | 0.06% |
+| cat | 19.42% | 0.07% |
+| deer | 4.40% | 0.19% |
+| dog | 7.28% | 0.14% |
+| frog | 9.13% | 0.06% |
+| horse | 5.31% | 0.05% |
+| ship | 3.40% | 0.01% |
+| truck | 2.38% | 0.01% |
+| ants | 15.24% | 5.69% |
+| **bees** | **24.60%** | **93.67%** |
 
-### Why This Happened (My Theory)
-1. **Hybrid Model**: The attention mechanism was all over the place, spreading confidence across multiple classes. Maybe too complex for this task?
+### Possible explanations (hypotheses, not tested by ablation)
+1. **Hybrid model:** probability is spread over several classes; a ~98M-parameter model may be over-parameterized for roughly 250 training images per ant/bee class.
+2. **ResNet18:** predictions are more concentrated; the class-weighted loss may help the small ant/bee classes.
+3. **Takeaway:** attributing the difference to the architecture would need a controlled comparison (same resolution, loss and schedule, with full test-set metrics).
 
-2. **ResNet18**: Simple and focused. The weighted loss I added really helped it learn the ant/bee distinction properly.
-
-3. **Lesson Learned**: Sometimes you don't need the fanciest model. Good data handling (like weighted loss for imbalanced classes) can beat complex architectures! 💡
-
-## 🛠️ Technical Requirements
+## Technical Requirements
 
 - **Python**: 3.7+
 - **PyTorch**: 1.8+
@@ -339,7 +328,7 @@ bees                  24.60%       93.67%       CNN: "Obviously a bee!" 🎯
 - **RAM**: 8GB+ recommended
 - **GPU**: 6GB+ VRAM for training
 
-## 📚 Dependencies
+## Dependencies
 
 See `requirements.txt` for complete list. Key dependencies:
 - `torch>=1.8.0`
@@ -349,18 +338,18 @@ See `requirements.txt` for complete list. Key dependencies:
 - `tqdm>=4.60.0`
 - `pillow>=8.0.0`
 
-## 🤝 Feel Free to Use This!
+## Feel Free to Use This!
 
 If you find this helpful for your own projects, go ahead and fork it! I'd love to see what you build or any improvements you make.
 
-## 🙏 Credits & Thanks
+## Credits & Thanks
 
 - **Vision Transformer paper**: "An Image is Worth 16x16 Words" - Pretty mind-blowing stuff!
 - **ResNet**: The classic that still works amazingly well
 - **Google's pretrained models**: Saved me a ton of training time
 - **CIFAR-10 & Hymenoptera datasets**: Perfect for learning
 
-## 📧 Contact
+## Contact
 
 **Author**: Darren Chai Xin Lun  
 **Email**: ddcxl0301@gmail.com  
